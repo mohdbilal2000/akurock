@@ -350,6 +350,12 @@ const de = {
   'lang.de': 'Deutsch',
   'lang.en': 'English',
   'lang.es': 'Español',
+  // Visualizer (self-hosted) chrome
+  'visualizer.uploadPhoto': 'Eigenes Raumfoto',
+  'visualizer.reset': 'Zurücksetzen',
+  'visualizer.hint': 'Ziehe das Paneel auf deine Wand · zieh an den Ecken für die Perspektive',
+  'visualizer.slatWidth': 'Lamellenbreite',
+  'visualizer.saveImage': 'Bild speichern',
 
   // ===== Installation guide + product i18n (auto-added) =====
   'ig.h1': 'Akustikpaneele montieren: Bist du bereit für dein erstes Projekt?',

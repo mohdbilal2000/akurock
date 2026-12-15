@@ -6,6 +6,137 @@
  */
 
 /* ============================================================
+   CART DRAWER POLISH
+   The rendered cart qty buttons inherited the product page's circular
+   .q-dec/.q-inc steppers (grey #eee minus vs a different plus colour,
+   3rem circles) on top of .cart-qty-btn — giving the mismatched, oversized
+   look. The .q-dec/.q-inc classes were removed from the markup; this block
+   is the single source of truth for the drawer's controls so both buttons
+   are always identical. Scoped to .cart-quantity-controls so it can't leak
+   onto the product page steppers. (Overlay z-index + reparent-to-body fix
+   live in cart-manager.js openCart.)
+   ============================================================ */
+.cart-quantity-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cart-quantity-controls .cart-qty-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  color: #0d0d0d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.cart-quantity-controls .cart-qty-btn:hover {
+  background: #f3f1ef;
+  border-color: rgba(0, 0, 0, 0.35);
+}
+.cart-quantity-controls .cart-qty-btn:active {
+  transform: scale(0.92);
+}
+.cart-quantity-controls .cart-qty-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.cart-quantity-controls .cart-quantity-input {
+  width: 48px;
+  height: 34px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 8px;
+  background: #fff;
+}
+/* keep the drawer content comfortably padded + delete link tidy */
+.cart-item-controls {
+  margin-top: 12px;
+}
+
+/* ============================================================
+   CART DRAWER — pin the checkout/booking CTA so it is ALWAYS reachable.
+   The drawer (.w-commerce-commercecartcontainer) is one scroll box, so
+   with 2+ items on a phone the items push the footer (Total + "Request
+   Quote" button) BELOW the viewport — the booking button became
+   unclickable (measured: btn at y=774 on a 620px-tall screen). Pin the
+   header to the top and the Total+CTA footer to the bottom of the drawer
+   so the booking button is always visible while only the items scroll.
+   Opaque backgrounds so scrolling items don't bleed through.
+   ============================================================ */
+.w-commerce-commercecartheader {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #fff;
+}
+.w-commerce-commercecartfooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: #fff;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.07);
+}
+
+.cart-delete-link {
+  font-size: 13px;
+}
+
+/* ============================================================
+   EMBEDSOCIAL REMOVED
+   The third-party Instagram/review aggregator injected a large branded
+   "loading" logo (a non-empty element, so earlier containment couldn't
+   catch it) that blew up to fill the page. The widget markup + scripts
+   were removed from every page; this hides any empty wrapper that the
+   export leaves behind (.code-embed* wrappers were embedsocial-only) so
+   there is no leftover gap or stray graphic.
+   ============================================================ */
+.embedsocial-hashtag,
+.code-embed,
+.code-embed-2,
+.code-embed-3,
+.code-embed-4 {
+  display: none !important;
+}
+
+/* ============================================================
+   FONTS: Acumin Pro fallback → Inter
+   The Webflow design uses Acumin Pro (an Adobe Fonts / Typekit face)
+   on the navbar, menus, buttons, links, form labels and several
+   headings. That kit is NOT loaded in this build (and isn't on the
+   published reference either), and every `font-family: acumin-pro`
+   rule in the export is declared WITHOUT a fallback — so those
+   elements silently drop to the browser's default serif (Times),
+   which looks broken next to the Inter body text.
+
+   We alias the three Acumin family names to the Inter font files we
+   already ship (public/fonts/Inter-*.ttf). This restores a clean,
+   consistent sans-serif everywhere the design intended Acumin, with
+   no paid-kit dependency and without editing the 32 vendor rules.
+   ============================================================ */
+@font-face { font-family: "acumin-pro"; src: url("/fonts/Inter-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "acumin-pro"; src: url("/fonts/Inter-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "acumin-pro"; src: url("/fonts/Inter-SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "acumin-pro"; src: url("/fonts/Inter-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: "Acumin Pro"; src: url("/fonts/Inter-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Acumin Pro"; src: url("/fonts/Inter-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Acumin Pro"; src: url("/fonts/Inter-SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Acumin Pro"; src: url("/fonts/Inter-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+
+@font-face { font-family: "Acumin Pro Book"; src: url("/fonts/Inter-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Acumin Pro Book"; src: url("/fonts/Inter-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
+
+/* ============================================================
    GLOBAL: Prevent horizontal overflow
    ============================================================ */
 html,
@@ -338,4 +469,339 @@ body.nav-open .nav-top-bar {
 body.nav-open .nav-mobile-drop *:not(.js-accordion-icon) {
   opacity: 1 !important;
   transform: none !important;
+}
+
+/* ============================================================
+   OVERSIZED ICON FIXES — defensive size caps
+   Three icon types can render huge ("random big icon") because
+   their sizing never made it into the export:
+
+   1. Slider arrows: the homepage prev/next arrows are inline
+      <svg width="100%" height="100%"> inside a bare .html-embed
+      wrapper — and ONLY the .html-embed.sus variants have a
+      width/height rule. The bare wrapper is unconstrained, so the
+      SVG fills whatever box it lands in. Give it the same 30%/55%
+      sizing as its sized siblings (.html-embed.sus / .arrow-embed),
+      scoped under .slider-main_arrow so other embeds are untouched.
+
+   2. Nav dropdown arrows: .arrow-class (3 per page, every page) is
+      defined in NO stylesheet; the .w-icon-dropdown-toggle glyph is
+      1em×1em so it scales with whatever font-size it inherits.
+      Pin the em basis so it can never balloon.
+
+   3. Mobile menu Lottie: the animation div has no size of its own;
+      if Lottie injects its SVG without explicit dims it can overflow
+      the 3.1rem button. Clamp it to the parent button.
+   ============================================================ */
+.slider-main_arrow .html-embed {
+  width: 30%;
+  height: 55%;
+}
+
+.arrow-class {
+  font-size: 16px;
+}
+
+.menu-button [data-animation-type="lottie"] {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* ============================================================
+   RESPONSIVE FIXES — content cut off / not collapsing on mobile.
+   The export leaves a number of fixed px/rem dimensions with no
+   media-query override; below their natural width they clip, force
+   horizontal scroll, or leave huge empty space. All fixes are
+   scoped to mobile/tablet widths so desktop is untouched.
+   ============================================================ */
+
+/* --- Tablet and below (≤991px) --- */
+@media screen and (max-width: 991px) {
+  /* 2-col product grid with min-height 900px never collapses */
+  .product-image-grid {
+    min-height: auto;
+  }
+
+  /* 53rem (848px) fixed heights leave a void on tablet */
+  .selection-tile_img-wrapper._1 {
+    min-height: 350px;
+  }
+  .quick-stack-4 {
+    height: auto;
+  }
+}
+
+/* --- Mobile (≤767px) --- */
+@media screen and (max-width: 767px) {
+  /* stack the 2-col product image grid */
+  .product-image-grid {
+    grid-template-columns: 1fr;
+  }
+  .product-image-grid .collection-item-2 {
+    min-height: 260px;
+  }
+
+  /* fixed 430px-wide heading overflows narrow screens */
+  .heading-174.bento-main._2 {
+    width: auto;
+    max-width: 100%;
+  }
+
+  /* min-width 563px forces horizontal scroll on phones */
+  .img_bento {
+    min-width: 0;
+    width: 100%;
+    padding: 30px 20px;
+  }
+
+  /* fixed 827px / 1079px image sections dwarf the mobile viewport */
+  .image_wrapper.place_holder {
+    height: auto;
+    min-height: 320px;
+  }
+  .image_wrapper.is-stoneskin {
+    height: auto;
+    min-height: 420px;
+    padding-top: 12rem;
+  }
+
+  /* fixed 619px gallery/spec image wider than any phone */
+  .taps-img-container-2.specifications {
+    width: 100%;
+    max-width: 100%;
+  }
+  .taps-img-container-2 {
+    max-width: 100%;
+  }
+}
+
+/* --- Small phones (≤479px) --- */
+@media screen and (max-width: 479px) {
+  /* 120px combined padding leaves no room for content */
+  .long_img_bento {
+    padding: 30px 16px;
+  }
+
+  /* nowrap price can push the cart row off-screen */
+  .w-commerce-commercecartproductprice {
+    white-space: normal;
+  }
+
+  /* product page: the vendor CSS pins .img-container-taps at a literal
+     500x550 with flex:none, so its image renders 500px wide on a 390px
+     phone (clipped by an overflow-hidden ancestor → cropped, not scaled).
+     Collapse the fixed box on mobile and let the image scale. */
+  .img-container-taps {
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+  }
+  .taps-hero-img.installation-downloads {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* ============================================================
+   FOOTER PAYMENT ICONS — compact uniform row (all viewports)
+   Measured in the browser at 390px: the Webflow image rules
+   (.image-103/.image-104 width:100%) inside the ~178px footer column
+   made EACH icon 168px wide, wrapping one-per-line as giant logos, and
+   the Klarna image (.image-134, fixed 74px width, tall source PNG)
+   rendered 74x146 overlapping the watermark text. Cap every icon to a
+   uniform 20px-high, auto-width row.
+   ============================================================ */
+.footer-section .payment-options-wrapper {
+  width: 100% !important;
+  flex-flow: row wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 14px;
+}
+.footer-section .payment-options-wrapper img {
+  width: auto !important;
+  max-width: 64px;
+  height: 20px !important;
+  object-fit: contain;
+}
+
+/* ============================================================
+   EMPTY CMS IMAGES — blog-news & akurock-muster each ship one
+   Webflow-CMS-bound <img src=""> the migration never populated; an
+   empty src resolves to the page URL and renders a broken-image box.
+   Hide them; if JS later sets a real src the selector stops matching.
+   ============================================================ */
+img[src=""] {
+  display: none !important;
+}
+
+/* ============================================================
+   FIX 1 — Floating widgets no longer cover the bottom CTA (mobile)
+   WhatsApp bubble (bottom-right) + language flag (stacked above it) sit
+   in the bottom-right column. Reserve clearance so page content can never
+   end underneath them, and respect the iOS home-indicator safe area.
+   ============================================================ */
+@media (max-width: 768px) {
+  body {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Mobile carousel: the peeking next slide is the swipe affordance —
+   overlay arrows on top of product imagery are clutter. Hide them on
+   mobile; keep ≥44px tap targets where they remain (desktop).
+   NOTE: this build's arrows are .slider-main_arrow / .slider-selector_arrow
+   (each also carrying .swiper-prev/.swiper-next), whose multi-class Webflow
+   rules out-specify a bare .swiper-prev selector — so the hide needs the
+   real arrow classes and !important to win. */
+@media (max-width: 768px) {
+  .swiper-button-prev,
+  .swiper-button-next,
+  .swiper-prev,
+  .swiper-next,
+  .slider-main_arrow,
+  .slider-selector_arrow {
+    display: none !important;
+  }
+  .swiper-drag-wrapper {
+    position: static;
+    margin-top: 12px;
+  }
+}
+.swiper-button-prev,
+.swiper-button-next,
+.swiper-prev,
+.swiper-next {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* ============================================================
+   COOKIE BANNER vs FLOATING WIDGETS
+   The consent banner (z-index 9998) sits ABOVE the language flag (9996)
+   and WhatsApp button (9997) and spans the bottom of the viewport — taps
+   on the widgets hit the banner instead. The real fix lives in JS
+   (whatsapp-widget.js / i18n-client.js hide the widgets via a
+   MutationObserver while the banner is in the DOM). A CSS :has() fallback
+   was removed here: lightningcss mishandled it and silently dropped the
+   rules that followed it in this file.
+   ============================================================ */
+
+/* ============================================================
+   PRODUCT "TAPS" NUMBERED SECTIONS — responsive stacking
+   The Webflow export lays these out as fixed desktop grids with NO mobile
+   override (the published reference is byte-identical and equally breaks on
+   phones): .grid-93 is 2-col, .grid-94 is 550px tall with margin-right:98px,
+   .img-container-taps is 500x550, .taps-right is a flex row. On a 390px
+   phone the content column overflows and the heading/body text get clipped
+   off the right edge, and the card image is pushed off-screen. Stack
+   everything to a single column on mobile and let media scale. Scoped to
+   <=767px so the desktop design is untouched.
+   ============================================================ */
+@media screen and (max-width: 767px) {
+  .grid-93 {
+    grid-template-columns: 1fr;
+    grid-row-gap: 1.5rem;
+  }
+  .grid-94,
+  .grid-94.specifications {
+    grid-template-columns: 1fr;
+    grid-row-gap: 1.5rem;
+    height: auto;
+    margin-right: 0;
+  }
+  .taps-grid-right {
+    grid-template-columns: 1fr;
+    grid-column-gap: 1.5rem;
+    grid-row-gap: 1.5rem;
+    flex-direction: column;
+    width: 100%;
+  }
+  .taps-right {
+    flex-direction: column;
+    width: 100%;
+  }
+  /* all taps imagery scales to the column instead of fixed px */
+  .img-container-taps,
+  .taps-img-container-2,
+  .taps-img-container-2.specifications,
+  .taps-img-container-3 {
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+  }
+  .taps-hero-img,
+  .taps-hero-img.specification,
+  .image-152,
+  .image-153 {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+  /* text never overflows its column */
+  .taps-text-wrapper,
+  .taps-text-wrapper.specifications,
+  .taps-counter-information,
+  .right-tap-img-text-wrapper {
+    width: 100%;
+    max-width: 100%;
+  }
+  .taps-text-wrapper h3,
+  .taps-text-wrapper p,
+  .taps-tagline {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+}
+
+/* ============================================================
+   CUSTOM CHECKBOX — checked state (webflow.js doesn't init here)
+   The newsletter "Yes, I accept…" box is a Webflow custom checkbox whose
+   checkmark is shown via .w--redirected-checked — a class webflow.js
+   normally adds. That init is replaced by a small handler in
+   newsletter-handler.js; webflow.css ships no checked STYLE, so define it
+   here (on-brand black fill + white check) so ticking it is visible.
+   ============================================================ */
+.w-checkbox-input--inputType-custom.w--redirected-checked {
+  background-color: #0d0d0d;
+  border-color: #0d0d0d;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+  background-size: 11px 11px;
+  background-position: 50%;
+  background-repeat: no-repeat;
+}
+
+/* ============================================================
+   PRODUCT DESCRIPTION TABS — make the tab bar scrollable on mobile
+   The product detail tabs (.tabs-menu.beschreibung — Produktdetails /
+   Hauptmerkmale / Installation & Downloads / Unsere Steine /
+   Nachhaltigkeit) are a 5-item row ~589px wide. On a phone they overflow
+   their 360px container and the last tabs get clipped off-screen (and the
+   row collided with the floating widgets). We do NOT hide the tab
+   component on mobile (unlike the reference) because our accordion holds
+   only links, not the spec content — hiding the tabs would lose the
+   product details. Instead let the tab row scroll horizontally so all 5
+   tabs are reachable by swipe; nothing is cut off, desktop is untouched.
+   ============================================================ */
+@media screen and (max-width: 767px) {
+  .tabs-beschreibung .w-tab-menu,
+  .tabs-menu.beschreibung {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs-beschreibung .w-tab-menu::-webkit-scrollbar,
+  .tabs-menu.beschreibung::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs-beschreibung .w-tab-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
 }

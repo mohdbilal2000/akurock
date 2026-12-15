@@ -7,13 +7,23 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hostname = request.headers.get('host') || '';
 
-  // ─── Domain Redirect: stoneartinstallation.com → akurock.com ───
-  // Redirect all traffic from stoneartinstallation.com (and www.) to akurock.com
-  if (
-    hostname.includes('stoneartinstallation.com') ||
-    hostname.includes('stoneartinstallation.at') ||
-    hostname.includes('stonearts-installation.com')
-  ) {
+  // ─── Domain consolidation → canonical www.akurock.com ───
+  // All legacy / alternate domains 301 to the canonical host so SEO ranking
+  // signals and the Google Ads landing domain stay consolidated on one URL
+  // (serving the same content on multiple live domains = duplicate content).
+  // Covered (per the owner's GoDaddy portfolio):
+  //  - stoneartinstallation.com  (real spelling, no 's' — www already CNAMEs
+  //    to Vercel; regex also covers stoneartsinstallation/stonearts-installation)
+  //  - stonearts.at              (old Shopify-era domain)
+  //  - akurock.at                (defensive, if ever connected)
+  const host = hostname.toLowerCase().replace(/:\d+$/, ''); // strip any :port
+  const isLegacyDomain =
+    /stoneart[s]?[-]?installation\.(com|at)/.test(host) ||
+    host === 'stonearts.at' ||
+    host === 'www.stonearts.at' ||
+    host === 'akurock.at' ||
+    host === 'www.akurock.at';
+  if (isLegacyDomain) {
     const redirectUrl = new URL(`https://www.akurock.com${pathname}`);
     redirectUrl.search = request.nextUrl.search;
     return NextResponse.redirect(redirectUrl, 301);
@@ -65,6 +75,45 @@ export function proxy(request: NextRequest) {
   if (hostname === 'akurock.com') {
     const redirectUrl = new URL(`https://www.akurock.com${pathname}`);
     redirectUrl.search = request.nextUrl.search;
+    return NextResponse.redirect(redirectUrl, 301);
+  }
+
+  // ─── Visualizer Skip ───
+  // /visualizer is its own top-level Next.js route (app/visualizer), not a
+  // CMS page — it must not get locale-prefixed to /de/visualizer, which
+  // would fall through to the [locale]/[...slug] catch-all and serve the
+  // legacy public/html/visualizer.html 2D tool instead.
+  // Public invoice demo: a route handler, not a CMS page, so no locale prefix.
+  if (pathname === '/invoice-demo') {
+    return NextResponse.next();
+  }
+
+  // Installable invoice app: static files in public/invoice-app. The app's
+  // own URL has no trailing slash (Next would strip one) so it is rewritten
+  // to its index.html; everything under it is served as-is.
+  // The firm's own invoice app (password page + app): its own routes.
+  if (pathname === '/invoices' || pathname === '/invoices/login') {
+    return NextResponse.next();
+  }
+  if (pathname === '/invoice-app') {
+    return NextResponse.rewrite(new URL('/invoice-app/index.html', request.url));
+  }
+  if (pathname.startsWith('/invoice-app/')) {
+    return NextResponse.next();
+  }
+
+  if (pathname === '/visualizer' || pathname.startsWith('/visualizer/')) {
+    return NextResponse.next();
+  }
+
+  // Locale-prefixed visualizer URLs (/de/visualizer, /es/visualizador, ...)
+  // were the CMS-era paths and still resolve through [locale]/[...slug] to the
+  // legacy 2D tool. They are indexed in Google, so 301 them onto the real tool
+  // rather than leaving two visualizers live on one domain.
+  const legacyVisualizer = /^\/(de|en|es)\/(visualizer|visualizador)\/?$/.exec(pathname);
+  if (legacyVisualizer) {
+    const redirectUrl = new URL('/visualizer', request.url);
+    redirectUrl.searchParams.set('lang', legacyVisualizer[1]);
     return NextResponse.redirect(redirectUrl, 301);
   }
 

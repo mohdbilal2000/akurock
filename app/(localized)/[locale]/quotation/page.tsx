@@ -52,7 +52,7 @@ export default function QuotationPage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const cartData = localStorage.getItem('stonearts_cart');
+      const cartData = localStorage.getItem('stonearts-cart');
       if (cartData) {
         try {
           const cart = JSON.parse(cartData);
@@ -78,6 +78,20 @@ export default function QuotationPage() {
     setIsSubmitting(true);
     setSubmitStatus('idle');
     try {
+      // Send the request to the owner (email + WhatsApp via /api/quotation →
+      // lib/notify.ts). This is what actually delivers the order; without it
+      // the form only saved to the visitor's own browser and nobody received
+      // it. Notification failures never block the customer's submission.
+      try {
+        await fetch('/api/quotation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...formData, cartItems, total }),
+        });
+      } catch (notifyErr) {
+        console.error('Quotation API call failed (customer still proceeds):', notifyErr);
+      }
+
       const quotationData = { ...formData, cartItems, total, submittedAt: new Date().toISOString() };
       const quotations = JSON.parse(localStorage.getItem('stonearts_quotations') || '[]');
       quotations.push({ id: `quote-${Date.now()}`, ...quotationData });
@@ -100,7 +114,7 @@ export default function QuotationPage() {
         });
       }
 
-      localStorage.removeItem('stonearts_cart');
+      localStorage.removeItem('stonearts-cart');
       setTimeout(() => { window.location.href = `/${locale}/quotation-success`; }, 3000);
     } catch (error) {
       console.error('Error submitting quotation:', error);

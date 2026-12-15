@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
       './public/data/mock-cms-data.json',
     ],
     '/api/data/mock-cms-data': ['./public/data/mock-cms-data.json'],
+    '/admin/invoice': ['./invoices/akurock-tax-invoice.html'],
+    '/invoice-demo': ['./invoices/akurock-tax-invoice.html'],
+    '/invoices': ['./invoices/firm-app.html', './invoices/stamp.enc'],
   },
 
   async redirects() {
@@ -93,7 +96,14 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Strict-Transport-Security',
-            value: 'max-age=31536000; includeSubDomains',
+            // No includeSubDomains/preload: while multiple domains are being
+            // connected to Vercel, a brief cert-provisioning glitch on the
+            // apex or a subdomain must NOT become an un-bypassable HSTS block
+            // across the whole zone. Shorter max-age (1 day) lets browsers
+            // recover quickly if a cert issue ever occurs, while still
+            // enforcing HTTPS. Raise back to a year once all domains are
+            // stable with valid certs.
+            value: 'max-age=86400',
           },
           {
             key: 'Content-Security-Policy',
@@ -101,7 +111,7 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://ajax.googleapis.com https://cdn.jsdelivr.net https://d3e54v103j8qbb.cloudfront.net https://code.jquery.com https://embedsocial.com https://www.googletagmanager.com https://www.google-analytics.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://embedsocial.com",
-              "font-src 'self' https://fonts.gstatic.com",
+              "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: https: blob:",
               "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://embedsocial.com https://*.wizart.ai",
               // Allow the embedded tools/media that the site actually uses:
@@ -113,6 +123,54 @@ const nextConfig: NextConfig = {
             ].join('; '),
           },
         ],
+      },
+      // Cross-origin isolation for the visualizer only: it unlocks
+      // SharedArrayBuffer, which lets the on-device AI use several CPU
+      // threads (3-4x faster). "credentialless" keeps Google Fonts loading;
+      // browsers without it simply stay single-threaded. Scoped to this one
+      // route so the rest of the site's third-party embeds are untouched.
+      {
+        source: '/visualizer',
+        headers: [
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
+        ],
+      },
+      // The visualizer's on-device AI: a ~29 MB model and a ~15 MB runtime.
+      // Both are versioned by file name, so let browsers keep them.
+      {
+        source: '/models/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, immutable' }],
+      },
+      {
+        source: '/vendor/ort/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=2592000, immutable' },
+          // The runtime's worker threads are loaded from here; a worker
+          // inside a cross-origin-isolated page must declare COEP itself.
+          { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+        ],
+      },
+      // The invoice app's service worker sits at /invoice-app/sw.js but must
+      // control /invoice-app itself (no trailing slash), one level up.
+      {
+        source: '/invoice-app/sw.js',
+        headers: [
+          { key: 'Service-Worker-Allowed', value: '/invoice-app' },
+          { key: 'Cache-Control', value: 'no-cache' },
+        ],
+      },
+      {
+        source: '/invoices/sw.js',
+        headers: [
+          { key: 'Service-Worker-Allowed', value: '/invoices' },
+          { key: 'Cache-Control', value: 'no-cache' },
+        ],
+      },
+      {
+        source: '/invoice-app/index.html',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       // Long cache for immutable assets
       {

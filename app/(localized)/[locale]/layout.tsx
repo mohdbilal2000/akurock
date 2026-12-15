@@ -6,6 +6,17 @@ import "../../../styles/webflow.css";
 import "../../../styles/stonearts-r-webshop.webflow.css";
 import "../../../styles/nextjs-overrides.css";
 
+// Cache-buster for the unhashed /public/js scripts. /js/* is served with
+// stale-while-revalidate (7 days), so after a deploy browsers kept running
+// WEEK-OLD copies of cart-manager.js etc. — e.g. the mobile "cart freezes
+// the screen" bug was an old cached script opening the cart underneath the
+// navbar. Versioning the query string by deploy makes every deploy bust
+// every client's cache instantly (the SHA changes per Vercel deployment).
+const ASSET_VERSION =
+  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ||
+  process.env.NEXT_PUBLIC_BUILD_ID ||
+  '1';
+
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
@@ -72,8 +83,16 @@ export async function generateMetadata({
       },
     },
     verification: {
-      // Add your verification codes here when ready
-      // google: 'your-google-verification-code',
+      // Set these in Vercel env vars to verify ownership without a code change.
+      // Google Search Console → Settings → Ownership verification → HTML tag:
+      // copy the content="..." value into NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION.
+      ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+        ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+        : {}),
+      // Bing Webmaster Tools (imports from GSC, but tag supported too)
+      ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+        ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }
+        : {}),
     },
     other: {
       // GEO meta tags for local SEO
@@ -106,11 +125,12 @@ export default async function LocalizedLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link href="https://fonts.googleapis.com" rel="preconnect" />
         <link href="https://fonts.gstatic.com" rel="preconnect" crossOrigin="anonymous" />
-        <script src="https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js" type="text/javascript"></script>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `WebFont.load({  google: {    families: ["Playfair Display:regular,500,600,700,800,900"]  }});`,
-          }}
+        {/* Playfair Display via a direct HTTPS stylesheet link. Replaces the old
+            WebFont.load loader, which fetched over http:// (CSP-blocked) and
+            raced ("WebFont is not defined") — this is faster and reliable. */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&display=swap"
+          rel="stylesheet"
         />
         <script
           dangerouslySetInnerHTML={{
@@ -256,6 +276,13 @@ export default async function LocalizedLayout({
                   latitude: 48.1765,
                   longitude: 16.2845,
                 },
+                // GEO targeting: ships across the DACH region
+                areaServed: [
+                  { "@type": "Country", name: "AT" },
+                  { "@type": "Country", name: "DE" },
+                  { "@type": "Country", name: "CH" },
+                ],
+                currenciesAccepted: "EUR",
                 openingHoursSpecification: {
                   "@type": "OpeningHoursSpecification",
                   dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
@@ -311,7 +338,6 @@ export default async function LocalizedLayout({
             }),
           }}
         />
-        <script src="https://embedsocial.com/cdn/rsh2.js"></script>
         {/* Google Analytics 4 — Consent Mode v2 (denied by default, unlocked by cookie-consent.js) */}
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
           <>
@@ -335,7 +361,10 @@ export default async function LocalizedLayout({
             />
           </>
         )}
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js" defer></script>
+        {/* jQuery is loaded once below (Webflow's 3.5.1 build, before webflow.js).
+            The previous code.jquery.com 3.6.0 here was a redundant second jQuery
+            that, being deferred, also clobbered window.jQuery AFTER webflow.js
+            had initialized. Removed. */}
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css" />
         <script async src="https://cdn.jsdelivr.net/npm/@finsweet/attributes-cmsload@1/cmsload.js"></script>
         {/* Hreflang tags for SEO - per-locale alternate links */}
@@ -355,23 +384,34 @@ export default async function LocalizedLayout({
             __html: `window.__LOCALE__ = "${locale}"; try{document.documentElement.lang="${locale}";}catch(e){}`,
           }}
         />
+        {/* Resilient images: on a flaky mobile connection an <img> can fail to
+            download and the browser paints the ugly "?" broken-image icon
+            (e.g. the contact-page photo over weak LTE). Retry each failed
+            image ONCE with a cache-busting query a moment later; this
+            self-heals transient failures and does nothing when images load
+            fine. Capture phase so it catches errors before paint settles. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `document.addEventListener('error',function(e){var el=e.target;if(!el||el.tagName!=='IMG')return;if(el.dataset.retried)return;var src=el.currentSrc||el.src;if(!src||src.indexOf('data:')===0)return;el.dataset.retried='1';setTimeout(function(){el.src=src+(src.indexOf('?')>-1?'&':'?')+'_r='+Date.now();},800);},true);`,
+          }}
+        />
         {children}
         <script src="https://d3e54v103j8qbb.cloudfront.net/js/jquery-3.5.1.min.dc5e7f18c8.js?site=64ad4116e38ed7d405f77d26" type="text/javascript" integrity="sha256-9/aliU8dGd2tb6OSsuzixeV4y/faTqgFtohetphbbj0=" crossOrigin="anonymous"></script>
-        <script src="/js/webflow.js" type="text/javascript"></script>
-        <script src="/js/cart-manager.js" type="text/javascript"></script>
-        <script src="/js/populate-cms.js" type="text/javascript"></script>
-        <script src="/js/add-to-cart-handler.js" type="text/javascript"></script>
-        <script src="/js/cart-page-handler.js" type="text/javascript"></script>
-        <script src="/js/button-click-fix.js" type="text/javascript"></script>
-        <script src="/js/i18n-client.js" type="text/javascript"></script>
-        <script src="/js/scroll-animations.js" type="text/javascript" defer></script>
-        <script src="/js/mobile-nav.js" type="text/javascript"></script>
-        <script src="/js/cookie-consent.js" type="text/javascript" defer></script>
-        <script src="/js/whatsapp-widget.js" type="text/javascript" defer></script>
-        <script src="/js/social-share.js" type="text/javascript" defer></script>
-        <script src="/js/newsletter-handler.js" type="text/javascript" defer></script>
+        <script src={`/js/webflow.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
+        <script src={`/js/cart-manager.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
+        <script src={`/js/populate-cms.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
+        <script src={`/js/add-to-cart-handler.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
+        <script src={`/js/cart-page-handler.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
+        <script src={`/js/button-click-fix.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
+        <script src={`/js/i18n-client.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
+        <script src={`/js/scroll-animations.js?v=${ASSET_VERSION}`} type="text/javascript" defer></script>
+        <script src={`/js/mobile-nav.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
+        <script src={`/js/cookie-consent.js?v=${ASSET_VERSION}`} type="text/javascript" defer></script>
+        <script src={`/js/whatsapp-widget.js?v=${ASSET_VERSION}`} type="text/javascript" defer></script>
+        <script src={`/js/social-share.js?v=${ASSET_VERSION}`} type="text/javascript" defer></script>
+        <script src={`/js/newsletter-handler.js?v=${ASSET_VERSION}`} type="text/javascript" defer></script>
         <script src="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js"></script>
-        <script src="/js/inline-scripts.js" type="text/javascript"></script>
+        <script src={`/js/inline-scripts.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
     </>
   );
 }

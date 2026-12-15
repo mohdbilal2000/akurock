@@ -352,6 +352,12 @@ const es: Dictionary = {
   'lang.de': 'Deutsch',
   'lang.en': 'English',
   'lang.es': 'Español',
+  // Visualizer (self-hosted) chrome
+  'visualizer.uploadPhoto': 'Tu propia foto de la sala',
+  'visualizer.reset': 'Restablecer',
+  'visualizer.hint': 'Arrastra el panel a tu pared · tira de las esquinas para ajustar la perspectiva',
+  'visualizer.slatWidth': 'Ancho de lama',
+  'visualizer.saveImage': 'Guardar imagen',
   // ===== Installation guide + product i18n (auto-added) =====
   'ig.h1': 'Instalar paneles acústicos: ¿Listo para tu primer proyecto?',
   'ig.intro': 'Sigue esta guía paso a paso e instala tus paneles acústicos de piedra natural AKUROCK en un abrir y cerrar de ojos, sin conocimientos técnicos.',
