@@ -113,14 +113,16 @@ export default async function LocalizedLayout({
 }>) {
   const { locale } = await params;
 
-  // NOTE: This nested layout must NOT render <html>/<head>/<body> — the root
-  // layout (app/layout.tsx) already provides them. Rendering them here produced
-  // nested <html>/<body>, which the browser strips, causing a React hydration
-  // mismatch (#418) that re-rendered the page and detached the imperatively
-  // attached nav/menu click handlers. React 19 hoists <link>/<meta>/<title>
-  // into <head>; scripts render in order.
+  // This is the ROOT layout of the localized route group (there is no
+  // app/layout.tsx any more), so the server-rendered <html lang> matches the
+  // URL locale (de/en/es) — crawlers and language targeting read the raw HTML,
+  // not a client-side patch. Reading only the `locale` param keeps every
+  // /[locale] page statically generated (no headers()/cookies()).
+  const htmlLang = ['de', 'en', 'es'].includes(locale) ? locale : 'de';
+
   return (
-    <>
+    <html lang={htmlLang} data-wf-page="64ad4116e38ed7d405f77d2f" data-wf-site="64ad4116e38ed7d405f77d26" suppressHydrationWarning>
+    <body suppressHydrationWarning>
       <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link href="https://fonts.googleapis.com" rel="preconnect" />
@@ -381,7 +383,7 @@ export default async function LocalizedLayout({
         {/* Pass locale to client-side JS */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `window.__LOCALE__ = "${locale}"; try{document.documentElement.lang="${locale}";}catch(e){}`,
+            __html: `window.__LOCALE__ = "${locale}";`,
           }}
         />
         {/* Resilient images: on a flaky mobile connection an <img> can fail to
@@ -412,6 +414,7 @@ export default async function LocalizedLayout({
         <script src={`/js/newsletter-handler.js?v=${ASSET_VERSION}`} type="text/javascript" defer></script>
         <script src="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js"></script>
         <script src={`/js/inline-scripts.js?v=${ASSET_VERSION}`} type="text/javascript"></script>
-    </>
+    </body>
+    </html>
   );
 }

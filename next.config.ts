@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Several root layouts (one per route group, so <html lang> is per-locale):
+  // unmatched URLs render app/global-not-found.tsx.
+  experimental: { globalNotFound: true },
+
   // NOTE: 'output: standalone' was removed. With standalone, `next start` does
   // not serve the /_next/static CSS/JS chunks correctly (they 404), which left
   // the site rendering with no styles (the "giant unstyled icons" issue) after

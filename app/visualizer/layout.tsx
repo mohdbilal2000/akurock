@@ -54,14 +54,11 @@ const JSON_LD = {
   ],
 };
 
-/**
- * Nested layouts must NOT render <html>/<body> — only the root layout
- * (app/layout.tsx) does. Emitting a second pair here nested the whole tool
- * inside the root <body>, which browsers discard along with the classes on it.
- */
+/** Root layout of the visualizer route (no app/layout.tsx; each group owns its <html>). */
 export default function VisualizerLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <>
+    <html lang="en" suppressHydrationWarning>
+    <body suppressHydrationWarning>
       {/* Same Playfair Display the rest of the site loads, so the tool doesn't
           fall back to a system serif and read as a different product. */}
       <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -72,6 +69,7 @@ export default function VisualizerLayout({ children }: Readonly<{ children: Reac
       />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <div className="min-h-screen bg-ground text-ink">{children}</div>
-    </>
+    </body>
+    </html>
   );
 }
